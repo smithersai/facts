@@ -82,17 +82,18 @@ import {
 const sidecar = assertResolvedPathsSidecar(payload, 'reachability sidecar read')
 ```
 
-Verify emitted facts against the build's own answer:
+Verify the emitted `facts` against the dependency tree from the same Gradle project. Save the output of `./gradlew dependencies --configuration runtimeClasspath` as `dependencies.txt`.
 
 ```js
+import { readFile } from 'node:fs/promises'
 import {
   compareFactsToGroundTruth,
   conformanceViolations,
   parseGradleDependencyTree,
 } from '@socketsecurity/facts/conformance'
 
-// `gradle dependencies --configuration runtimeClasspath` output.
-const truth = parseGradleDependencyTree(report)
+const dependencyTreeText = await readFile('dependencies.txt', 'utf8')
+const truth = parseGradleDependencyTree(dependencyTreeText)
 const divergence = conformanceViolations(
   compareFactsToGroundTruth(facts, truth),
 )
