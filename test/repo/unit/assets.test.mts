@@ -1,5 +1,8 @@
 import { existsSync } from 'node:fs'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
+import process from 'node:process'
 
 import { describe, expect, it } from 'vitest'
 
@@ -12,6 +15,49 @@ import {
   mavenExtensionJarPath,
   sbtPluginSourcePath,
 } from '../../../src/assets.mts'
+import { findBuildToolBin, skipReasonFor } from '../compat/lib/toolchain.mts'
+
+describe('compatibility toolchain lookup', () => {
+  it('resolves a relative PATH entry before passing it to generation', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'facts-bin-'))
+    const oldPath = process.env['PATH']
+    const oldOverride = process.env['SOCKET_FACTS_GRADLE_BIN']
+    try {
+      await writeFile(path.join(dir, 'gradle'), '')
+      delete process.env['SOCKET_FACTS_GRADLE_BIN']
+      process.env['PATH'] = path.relative(process.cwd(), dir)
+      expect(findBuildToolBin('gradle')).toBe(path.join(dir, 'gradle'))
+    } finally {
+      if (oldPath === undefined) {
+        delete process.env['PATH']
+      } else {
+        process.env['PATH'] = oldPath
+      }
+      if (oldOverride !== undefined) {
+        process.env['SOCKET_FACTS_GRADLE_BIN'] = oldOverride
+      }
+      await rm(dir, { force: true, recursive: true })
+    }
+  })
+
+  it('identifies a missing override without blaming PATH', async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), 'facts-bin-'))
+    const oldOverride = process.env['SOCKET_FACTS_GRADLE_BIN']
+    try {
+      process.env['SOCKET_FACTS_GRADLE_BIN'] = path.join(dir, 'missing')
+      const reason = skipReasonFor('gradle')
+      expect(reason).toContain('SOCKET_FACTS_GRADLE_BIN points to a missing file')
+      expect(reason).not.toContain('No gradle on PATH')
+    } finally {
+      if (oldOverride === undefined) {
+        delete process.env['SOCKET_FACTS_GRADLE_BIN']
+      } else {
+        process.env['SOCKET_FACTS_GRADLE_BIN'] = oldOverride
+      }
+      await rm(dir, { force: true, recursive: true })
+    }
+  })
+})
 
 describe('emitter asset resolution', () => {
   it('ships the Gradle init script', () => {

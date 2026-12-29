@@ -3,10 +3,9 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// The fixture publishes several versions of each module into a hermetic local
-// repository and then asks for them by a selector that names none of those
-// versions. What the emitter reports is therefore the resolver's answer, not
-// anything a reader of the build file could have copied out of it.
+// The fixture publishes modules in a local repository. Ranges and wildcards
+// require the resolver to select a version. For a SNAPSHOT the requested
+// version stays the same, but resolution selects a timestamped artifact.
 export type DynamicVersionCase = {
   // How the build file asks for the module.
   selector: string

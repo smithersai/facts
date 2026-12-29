@@ -28,10 +28,10 @@ does not assemble one.
 The property everything here protects is that **resolution happens once, at scan
 time, against the developer's real build**. A resolver that reads a cache or
 parses a manifest statically passes a literal-version fixture and diverges on a
-real project, so the conformance suite is built out of selectors — a wildcard, a
-bounded range, a SNAPSHOT, and a project version generated per run — whose
-answers appear in no committed file, and it diffs what this package emitted
-against what the build tool itself reports resolving. There is no static
+real project. The conformance suite checks a wildcard, a bounded range, a
+SNAPSHOT, and a project version generated per run. The SNAPSHOT retains its
+requested version and resolves to a timestamped artifact filename. The suite
+compares the emitted facts with the build tool's own results. There is no static
 fallback: a build tool that cannot run is a loud failure, never a degraded
 success. If the tool exits successfully without creating a records file,
 `runFactsGeneration` throws. An empty records file is valid. When a build fails

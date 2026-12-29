@@ -39,7 +39,7 @@ export function compatIsRequired(): boolean {
 }
 
 // An absolute path, because the generation API refuses anything else. Looks at
-// the per-tool env override first, then walks PATH.
+// the per-tool override when set. Otherwise, search PATH.
 export function findBuildToolBin(tool: BuildTool): string | undefined {
   const override = process.env[BIN_ENV_VAR[tool]]
   if (override) {
@@ -54,7 +54,7 @@ export function findBuildToolBin(tool: BuildTool): string | undefined {
     if (!entry) {
       continue
     }
-    const candidate = path.join(entry, BIN_NAME[tool])
+    const candidate = path.resolve(entry, BIN_NAME[tool])
     if (existsSync(candidate)) {
       return candidate
     }
@@ -86,6 +86,13 @@ export function compatEnv(): NodeJS.ProcessEnv {
 // package hands that build.
 export function skipReasonFor(tool: BuildTool): string | undefined {
   if (!findBuildToolBin(tool)) {
+    if (process.env[BIN_ENV_VAR[tool]]) {
+      return (
+        `${BIN_ENV_VAR[tool]} points to a missing file. ` +
+        `Correct the override or unset it to search PATH for ${BIN_NAME[tool]}. ` +
+        `Set ${REQUIRE_COMPAT_ENV_VAR}=1 to turn this skip into a failure.`
+      )
+    }
     return (
       `No ${BIN_NAME[tool]} on PATH. ` +
       `Where: the ${tool} dynamic-version conformance fixture. ` +
