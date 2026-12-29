@@ -144,6 +144,82 @@ describe('resolution failure classification', () => {
     expect(r.nonBlockingNotice).toBe('')
   })
 
+  it('counts both configurations when a bare coordinate collapses into its versioned form', () => {
+    const r = renderResolutionErrorReport(
+      [
+        f(
+          'com.example:amb',
+          'Cannot choose between the following variants of com.example:amb',
+          'compileClasspath',
+        ),
+        f(
+          'com.example:amb:1.0',
+          'Cannot choose between the following variants of com.example:amb:1.0',
+          'runtimeClasspath',
+        ),
+      ],
+      ['compileClasspath', 'runtimeClasspath'],
+      'gradle',
+    )
+    expect(r.hasBlockingFailures).toBe(false)
+    expect(r.summary).toBe('')
+    expect(r.nonBlockingNotice).toContain(
+      'Skipped 1 dependency(ies) with ambiguous variant selection in 2 configuration(s)',
+    )
+  })
+
+  it('counts a configuration once when both coordinate forms fail in it', () => {
+    const r = renderResolutionErrorReport(
+      [
+        f(
+          'com.example:amb',
+          'Cannot choose between the following variants of com.example:amb',
+        ),
+        f(
+          'com.example:amb:1.0',
+          'Cannot choose between the following variants of com.example:amb:1.0',
+        ),
+      ],
+      ['runtimeClasspath'],
+      'gradle',
+    )
+    expect(r.hasBlockingFailures).toBe(false)
+    expect(r.nonBlockingNotice).toContain(
+      'Skipped 1 dependency(ies) with ambiguous variant selection in 1 configuration(s)',
+    )
+  })
+
+  it('leaves blocking failures out of the ambiguous configuration count', () => {
+    const r = renderResolutionErrorReport(
+      [
+        f(
+          'com.example:amb',
+          'Cannot choose between the following variants of com.example:amb',
+          'compileClasspath',
+        ),
+        f(
+          'com.example:amb:1.0',
+          'Cannot choose between the following variants of com.example:amb:1.0',
+          'runtimeClasspath',
+        ),
+        f(
+          'com.example:missing:1.0',
+          'Could not find com.example:missing:1.0.',
+          'testRuntimeClasspath',
+        ),
+      ],
+      ['compileClasspath', 'runtimeClasspath', 'testRuntimeClasspath'],
+      'gradle',
+    )
+    expect(r.hasBlockingFailures).toBe(true)
+    expect(r.summary).toContain(
+      'Could not resolve 1 dependency(ies) in 1 configuration(s):',
+    )
+    expect(r.nonBlockingNotice).toContain(
+      'Skipped 1 dependency(ies) with ambiguous variant selection in 2 configuration(s)',
+    )
+  })
+
   it('treats an ambiguity-driven config throw as a non-blocking notice', () => {
     const r = renderResolutionErrorReport(
       [],

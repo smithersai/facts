@@ -12,7 +12,7 @@ import { assertFactsInvocation } from './invocation.mts'
 import { factsGenerationTimeoutMs } from './timeouts.mts'
 import {
   assembleFromRecords,
-  runBuildToolNeverThrow,
+  runBuildToolCapturingExit,
   withTmpDir,
 } from './spawn-build-tool.mts'
 
@@ -110,7 +110,7 @@ export async function runGradle(
       '--no-daemon',
       '--console=plain',
     ]
-    const out = await runBuildToolNeverThrow(
+    const out = await runBuildToolCapturingExit(
       cfg.bin,
       args,
       spawnConfigFor(config),
@@ -135,7 +135,7 @@ export async function runMaven(
       ...emitterProps(config, '-D'),
     ]
     const args = [...props, ...cfg.opts, '--batch-mode', 'validate']
-    const out = await runBuildToolNeverThrow(
+    const out = await runBuildToolCapturingExit(
       cfg.bin,
       args,
       spawnConfigFor(config),
@@ -168,7 +168,7 @@ export async function runSbt(
         ? ['--java-home', javaHome]
         : []
     const args = [...javaHomeOpt, ...props, ...cfg.opts, '--batch', FACTS_TASK]
-    const out = await runBuildToolNeverThrow(
+    const out = await runBuildToolCapturingExit(
       cfg.bin,
       args,
       spawnConfigFor(config),

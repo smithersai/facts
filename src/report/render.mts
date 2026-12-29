@@ -276,7 +276,13 @@ export function renderResolutionReport(
     if (!spec.notice) {
       continue
     }
-    const configCount = new Set(infos.flatMap(i => [...i.configs])).size
+    // A bare coordinate can have configurations absent from its versioned
+    // form. Count them before collapsing coordinates for display.
+    const configCount = new Set(
+      allInfos
+        .filter(i => i.category === spec.key)
+        .flatMap(i => [...i.configs]),
+    ).size
     notices.push(spec.notice(name, infos.length, configCount))
   }
   // A config-level throw whose cause classifies as variant ambiguity is surfaced, not failed —

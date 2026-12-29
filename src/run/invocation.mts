@@ -71,7 +71,9 @@ export function describe(value: unknown): string {
     return value === '' ? 'an empty string' : JSON.stringify(value)
   }
   if (Array.isArray(value)) {
-    return 'an array with a non-string entry'
+    return value.some(entry => typeof entry !== 'string')
+      ? 'an array with a non-string entry'
+      : 'an array'
   }
   return `a ${typeof value}`
 }

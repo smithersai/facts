@@ -55,6 +55,22 @@ describe('assertFactsInvocation', () => {
     })
   }
 
+  it('describes an array of strings without claiming a non-string entry', () => {
+    expect(() =>
+      assertFactsInvocation(
+        invocation({ env: ['A=1'] as unknown as NodeJS.ProcessEnv }),
+      ),
+    ).toThrow(/Saw an array, wanted an environment object/)
+  })
+
+  it('reports a non-string entry in opts', () => {
+    expect(() =>
+      assertFactsInvocation(
+        invocation({ opts: [1] as unknown as string[] }),
+      ),
+    ).toThrow(/Saw an array with a non-string entry, wanted an array of strings/)
+  })
+
   it('names the field, what it wanted, and who must fix it', () => {
     let message = ''
     try {

@@ -1,4 +1,4 @@
-import { existsSync, promises as fs } from 'node:fs'
+import { promises as fs } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -14,9 +14,21 @@ export async function assembleFromRecords(
   out: BuildToolOutput,
   recordsFile: string,
 ): Promise<FactsGenerationResult> {
-  const text = existsSync(recordsFile)
-    ? await fs.readFile(recordsFile, 'utf8')
-    : ''
+  let text: string
+  try {
+    text = await fs.readFile(recordsFile, 'utf8')
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error
+    }
+    if (out.code === 0) {
+      throw new Error('Build succeeded without producing facts records', {
+        cause: error,
+      })
+    }
+    // A failed build can exit before the emitter starts. Keep its diagnostics.
+    text = ''
+  }
   const { artifactPaths, facts, report } = assembleFacts(parseRecords(text))
   return {
     artifactPaths,
@@ -43,10 +55,6 @@ export type SpawnConfig = {
   timeoutMs: number
 }
 
-// A build tool that exits non-zero still leaves a usable records file, because
-// the emitter writes failure records before the build gives up. Only a
-// launch-level error — a missing executable, whose `code` is a string like
-// 'ENOENT' — propagates.
 // A build tool that exits non-zero rejects with the spawn-result shape: a
 // numeric exit `code` plus captured output. A launch failure — a missing
 // executable — carries a string `code` like 'ENOENT' and is NOT this.
@@ -62,7 +70,10 @@ export function isProcessExitError(value: unknown): value is {
   )
 }
 
-export async function runBuildToolNeverThrow(
+// Capture non-zero exits so the caller can read any failure records the
+// emitter wrote. Errors without a numeric exit code, including a missing
+// executable, propagate to the caller.
+export async function runBuildToolCapturingExit(
   bin: string,
   args: readonly string[],
   config: SpawnConfig,

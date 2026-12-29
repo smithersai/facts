@@ -33,7 +33,9 @@ bounded range, a SNAPSHOT, and a project version generated per run — whose
 answers appear in no committed file, and it diffs what this package emitted
 against what the build tool itself reports resolving. There is no static
 fallback: a build tool that cannot run is a loud failure, never a degraded
-success.
+success. If the tool exits successfully without creating a records file,
+`runFactsGeneration` throws. An empty records file is valid. When a build fails
+before writing any records, the result preserves the exit code and diagnostics.
 
 [sdxgen](https://github.com/SocketDev/sdxgen) is the other intended consumer,
 and the dependency runs **sdxgen → facts**: its JVM lane converts these facts to
@@ -61,8 +63,9 @@ const { artifactPaths, code, facts, report } = await runFactsGeneration({
   bin: '/repo/gradlew',
   // Already filtered by your trust policy.
   opts: [],
-  // Explicit. GRADLE_OPTS, JAVA_TOOL_OPTIONS, MAVEN_OPTS, SBT_OPTS, and
-  // _JAVA_OPTIONS are stripped by default; pass envPolicy: 'as-given' to keep them.
+  // Explicit. GRADLE_OPTS, JAVA_OPTS, JAVA_TOOL_OPTIONS, JDK_JAVA_OPTIONS,
+  // MAVEN_OPTS, SBT_OPTS, and _JAVA_OPTIONS are stripped by default. Pass
+  // envPolicy: 'as-given' to keep them.
   env: { JAVA_HOME: process.env.JAVA_HOME, PATH: process.env.PATH },
   cwd: '/repo',
   withFiles: true,
